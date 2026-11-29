@@ -1,0 +1,3 @@
+setting,n_seeds,seeds,last_val_dice_mean,last_val_dice_std,last_val_dice_formatted,last_val_iou_mean,last_val_iou_std,last_val_iou_formatted,best_val_dice_formatted,median_epoch_time_sec
+noaug,3,"42,43,44",0.797499,0.005134,0.7975 ± 0.0051,0.706172,0.007415,0.7062 ± 0.0074,0.8032 ± 0.0053,41.98
+aug,3,"42,43,44",0.842562,0.006644,0.8426 ± 0.0066,0.762769,0.006790,0.7628 ± 0.0068,0.8469 ± 0.0036,42.08
