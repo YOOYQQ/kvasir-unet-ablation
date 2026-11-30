@@ -1,6 +1,6 @@
 # U-Net for Polyp Segmentation on Kvasir-SEG
 
-A U-Net written from scratch in PyTorch for binary polyp segmentation, with a controlled ablation of data augmentation (3 seeds per setting) and an analysis of where the model fails.
+A U-Net written from scratch in PyTorch for binary polyp segmentation, with a controlled ablation of data augmentation (3 seeds per setting), an analysis of where the model fails, and a benchmark against nnU-Net on the identical split.
 
 ## Results
 
@@ -65,6 +65,35 @@ Observations:
 3. **Failures are systematic.** 10 of the 13 worst images were also among the 13 worst for an independently trained model with the same recipe. These images are hard for this model, not unlucky for one run.
 4. **Complete misses are not only small polyps.** Both images with Dice = 0 are flat, low-contrast polyps, and one of them covers 26% of the image.
 
+## Comparison with nnU-Net
+
+nnU-Net v2 (`2d` configuration, `nnUNetTrainer_250epochs`) was trained on the **same 800/200 split** (via `splits_final.json`) and the **same 256×256 inputs** (identical resizing and mask thresholding). This compares two complete recipes, not a single factor: nnU-Net differs in architecture, normalization, augmentation, optimizer, schedule and training length.
+
+| Model | Runs | Dice | IoU | Training time per run |
+|-------|------|------|-----|-----------------------|
+| U-Net (this repo, with augmentation) | 3 seeds | 0.8426 ± 0.0066 | 0.7628 ± 0.0068 | ~35 min |
+| nnU-Net `2d`, 250 epochs | 1 | **0.9113** | **0.8552** | ~7.1 h |
+
+Both evaluated at the final epoch on the same 200 validation images; Dice and IoU are averaged per image. The gap (0.069) is about ten times the U-Net seed-to-seed SD, so it is clear despite nnU-Net being a single run. On an RTX 2070 Super, an nnU-Net epoch (250 iterations, batch size 49) took about 103 s.
+
+![Per-image comparison](results/unet_vs_nnunet.png)
+
+Per-image comparison uses `aug_seed42` for the U-Net. nnU-Net scored higher on 157 of 200 images.
+
+| Polyp size | Images | U-Net mean Dice | nnU-Net mean Dice | U-Net Dice < 0.5 | nnU-Net Dice < 0.5 |
+|------------|--------|-----------------|-------------------|------------------|--------------------|
+| Small (< 5%) | 44 | 0.761 | 0.896 | 7 | 1 |
+| Medium (5–15%) | 90 | 0.875 | 0.932 | 3 | 1 |
+| Large (> 15%) | 66 | 0.856 | 0.894 | 3 | 3 |
+
+Observations:
+
+1. **The largest gain is on small polyps.** Severe failures on small polyps dropped from 7 to 1 of 44.
+2. **The error type changes.** Most of the U-Net's worst cases (visual inspection) were false-positive regions or over-segmentation. In 8 of nnU-Net's 13 worst cases, missed pixels outnumber false-positive pixels: its remaining errors are mostly under-segmentation (e.g. a polyp covering 61.5% of the image with 0 false-positive pixels and Dice 0.30).
+3. **Only 6 of the 13 worst images are shared.** Failures are systematic for a given recipe, but a different recipe fails on different images.
+4. **One image is hard for both.** Of the two U-Net complete misses (Dice = 0), nnU-Net solved one (0.94) but not the other, a large flat polyp (0.24).
+5. An early 5-epoch nnU-Net run appeared weaker on very large polyps; this disappeared at 250 epochs and was an effect of under-training.
+
 ## Limitations
 
 - Single dataset, single 80/20 split, and 200 validation images. There is no separate test set, so results are validation scores.
@@ -74,9 +103,9 @@ Observations:
 
 ## Next steps
 
-- A lesion-level evaluation: per-polyp sensitivity and false positives per image, stratified by polyp size.
 - Post-processing that keeps the largest connected component. This would likely fix the "found plus separate false positive" cases, but it would hurt images that contain several polyps. It can be evaluated on the existing weights without retraining.
-- An nnU-Net baseline on the same split.
+- Lesion-level evaluation of both models on the existing predictions, to separate missed polyps from false-positive regions directly.
+- nnU-Net 3D experiments (e.g. MSD Hippocampus) as a step towards small-lesion segmentation in 3D MRI.
 
 ## Repository structure
 
@@ -87,12 +116,20 @@ Observations:
 ├── unet.py                 # U-Net model
 ├── train.py                # training, summary, failure analysis
 ├── splits/split.json       # fixed 800/200 train/val split
+├── nnunet/                 # nnU-Net comparison
+│   ├── convert_kvasir.py   # Kvasir-SEG -> nnU-Net format (256x256 PNG, masks 0/1)
+│   ├── make_split.py       # writes splits_final.json from splits/split.json
+│   ├── read_results.py     # mean Dice/IoU and worst cases from summary.json
+│   ├── compare_worst.py    # per-image U-Net vs nnU-Net comparison
+│   └── plot_comparison.py  # results/unet_vs_nnunet.png
 └── results/
     ├── summary.csv
     ├── val_per_image_analysis.csv
     ├── val_dice_curves.png
     ├── worst_13_samples.png
-    └── dice_vs_polyp_area.png
+    ├── dice_vs_polyp_area.png
+    ├── compare_unet_vs_nnunet.csv
+    └── unet_vs_nnunet.png
 ```
 
 ## Usage
@@ -116,7 +153,23 @@ Observations:
 
    Completed runs are skipped automatically, so an interrupted job can be restarted.
 
+4. To reproduce the nnU-Net comparison (in a separate environment with `nnunetv2` installed and the `nnUNet_raw`, `nnUNet_preprocessed` and `nnUNet_results` environment variables set; paths are constants at the top of each script):
+
+   ```bash
+   python nnunet/convert_kvasir.py
+   nnUNetv2_plan_and_preprocess -d 501 --verify_dataset_integrity
+   python nnunet/make_split.py
+   nnUNetv2_train 501 2d 0 -tr nnUNetTrainer_250epochs
+   python nnunet/read_results.py
+   python nnunet/compare_worst.py
+   python nnunet/plot_comparison.py
+   ```
+
 ## Citation
+
+nnU-Net:
+
+> F. Isensee, P. F. Jaeger, S. A. A. Kohl, J. Petersen, K. H. Maier-Hein. *nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation.* Nature Methods 18, 203–211 (2021).
 
 Dataset:
 
