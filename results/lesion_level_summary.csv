@@ -1,0 +1,33 @@
+model,size_group,n_lesions,sensitivity_any,sensitivity_iou50,fp_per_image,images_with_fp
+aug_seed42,all,213,0.9859,0.8732,2.03,88
+aug_seed42,small (<5%),56,0.9643,0.7679,,
+aug_seed42,medium (5-15%),92,1.0,0.9348,,
+aug_seed42,large (>15%),65,0.9846,0.8769,,
+aug_seed42+lcc,all,213,0.9108,0.8075,0.035,7
+aug_seed42+lcc,small (<5%),56,0.75,0.5893,,
+aug_seed42+lcc,medium (5-15%),92,0.9565,0.9022,,
+aug_seed42+lcc,large (>15%),65,0.9846,0.8615,,
+aug_seed43,all,213,0.9812,0.8404,1.535,78
+aug_seed43,small (<5%),56,0.9464,0.6964,,
+aug_seed43,medium (5-15%),92,1.0,0.913,,
+aug_seed43,large (>15%),65,0.9846,0.8615,,
+aug_seed43+lcc,all,213,0.9155,0.7934,0.03,6
+aug_seed43+lcc,small (<5%),56,0.7679,0.5536,,
+aug_seed43+lcc,medium (5-15%),92,0.9565,0.8913,,
+aug_seed43+lcc,large (>15%),65,0.9846,0.8615,,
+aug_seed44,all,213,0.9906,0.8545,1.725,72
+aug_seed44,small (<5%),56,0.9643,0.7679,,
+aug_seed44,medium (5-15%),92,1.0,0.913,,
+aug_seed44,large (>15%),65,1.0,0.8462,,
+aug_seed44+lcc,all,213,0.9249,0.8075,0.025,5
+aug_seed44+lcc,small (<5%),56,0.7857,0.625,,
+aug_seed44+lcc,medium (5-15%),92,0.9565,0.8913,,
+aug_seed44+lcc,large (>15%),65,1.0,0.8462,,
+nnunet,all,213,0.9859,0.9249,0.095,12
+nnunet,small (<5%),56,0.9464,0.875,,
+nnunet,medium (5-15%),92,1.0,0.9674,,
+nnunet,large (>15%),65,1.0,0.9077,,
+nnunet+lcc,all,213,0.939,0.892,0.0,0
+nnunet+lcc,small (<5%),56,0.8214,0.7679,,
+nnunet+lcc,medium (5-15%),92,0.9674,0.9565,,
+nnunet+lcc,large (>15%),65,1.0,0.9077,,

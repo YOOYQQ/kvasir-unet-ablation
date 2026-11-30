@@ -94,6 +94,44 @@ Observations:
 4. **One image is hard for both.** Of the two U-Net complete misses (Dice = 0), nnU-Net solved one (0.94) but not the other, a large flat polyp (0.24).
 5. An early 5-epoch nnU-Net run appeared weaker on very large polyps; this disappeared at 250 epochs and was an effect of under-training.
 
+## Lesion-level evaluation
+
+Image-level Dice mixes two different errors: missing a polyp, and predicting an extra region somewhere else. Here every connected region of the ground truth counts as one lesion (213 lesions in the 200 validation images; 11 images contain more than one polyp, checked visually) and every connected region of a prediction counts as one component (8-connectivity).
+
+- **Sensitivity (any overlap):** a lesion is detected if any predicted pixel touches it.
+- **Sensitivity (IoU ≥ 0.5):** stricter; the lesion and the predicted components touching it must have IoU ≥ 0.5.
+- **FP per image:** predicted components that touch no lesion, averaged over the 200 images.
+
+Size groups use the lesion's own area (% of the 256×256 image), so a small polyp in a multi-polyp image counts as small. U-Net: mean ± sample SD over the three augmented seeds; nnU-Net: one run.
+
+| Model | Lesions | Sensitivity (any) | Sensitivity (IoU ≥ 0.5) | FP per image |
+|---|---|---|---|---|
+| U-Net | 213 | 0.986 ± 0.005 | 0.856 ± 0.016 | 1.76 ± 0.25 |
+| nnU-Net | 213 | 0.986 | 0.925 | 0.095 |
+
+By lesion size, sensitivity at IoU ≥ 0.5:
+
+| Size | Lesions | U-Net | nnU-Net |
+|---|---|---|---|
+| Small (< 5%) | 56 | 0.744 ± 0.041 | 0.875 |
+| Medium (5–15%) | 92 | 0.920 ± 0.013 | 0.967 |
+| Large (> 15%) | 65 | 0.862 ± 0.015 | 0.908 |
+
+1. **Both models find almost every polyp.** Each misses about 3 of 213 lesions. The image-level Dice gap (0.84 vs 0.91) does not come from polyps the U-Net fails to detect.
+2. **The gap comes from false positives and boundaries.** The U-Net predicts about 18 times more false-positive regions per image. About two thirds of them are specks: ignoring predicted components under 20 px lowers U-Net FP per image to 0.60 ± 0.04 (nnU-Net 0.06), so the difference remains about tenfold. nnU-Net also outlines lesions more accurately, most clearly for small polyps (0.875 vs 0.744 at IoU ≥ 0.5).
+3. **On small polyps nnU-Net does not detect more.** Any-overlap sensitivity for small lesions is 0.946 (nnU-Net) vs 0.958 ± 0.010 (U-Net), a difference of under one lesion. Its gain on small polyps in the image-level analysis comes from cleaner masks, not from finding polyps the U-Net missed.
+
+### Keeping the largest connected component
+
+Post-processing that keeps only the largest predicted component, applied to the same predictions:
+
+| Model | Sensitivity (any) | Sensitivity (any), small | FP per image |
+|---|---|---|---|
+| U-Net + LCC | 0.917 ± 0.007 | 0.768 ± 0.018 | 0.030 ± 0.005 |
+| nnU-Net + LCC | 0.939 | 0.821 | 0.000 |
+
+It removes almost all false positives, but it cannot be used here. With one component per image, sensitivity can be at most 200 / 213 = 0.939, because 11 images contain several polyps; the lost lesions are mostly small ones. nnU-Net reaches exactly this ceiling. The U-Net falls below it, because in about 6 images the largest component was a false positive and the real polyp was removed.
+
 ## Limitations
 
 - Single dataset, single 80/20 split, and 200 validation images. There is no separate test set, so results are validation scores.
@@ -103,8 +141,7 @@ Observations:
 
 ## Next steps
 
-- Post-processing that keeps the largest connected component. This would likely fix the "found plus separate false positive" cases, but it would hurt images that contain several polyps. It can be evaluated on the existing weights without retraining.
-- Lesion-level evaluation of both models on the existing predictions, to separate missed polyps from false-positive regions directly.
+- Reducing false positives without losing multi-polyp images, e.g. a minimum component size or a confidence threshold per component instead of keeping only the largest component.
 - nnU-Net 3D experiments (e.g. MSD Hippocampus) as a step towards small-lesion segmentation in 3D MRI.
 
 ## Repository structure
@@ -122,6 +159,10 @@ Observations:
 │   ├── read_results.py     # mean Dice/IoU and worst cases from summary.json
 │   ├── compare_worst.py    # per-image U-Net vs nnU-Net comparison
 │   └── plot_comparison.py  # results/unet_vs_nnunet.png
+├── lesion/                 # lesion-level evaluation
+│   ├── predict_masks.py    # saves U-Net validation masks (0/1 PNG)
+│   ├── lesion_eval.py      # per-lesion sensitivity, FP per image, LCC
+│   └── show_multi_lesion.py # results/multi_lesion_check.png
 └── results/
     ├── summary.csv
     ├── val_per_image_analysis.csv
@@ -129,7 +170,11 @@ Observations:
     ├── worst_13_samples.png
     ├── dice_vs_polyp_area.png
     ├── compare_unet_vs_nnunet.csv
-    └── unet_vs_nnunet.png
+    ├── unet_vs_nnunet.png
+    ├── lesion_level_summary.csv
+    ├── lesion_level_per_lesion.csv
+    ├── lesion_level_per_image.csv
+    └── multi_lesion_check.png
 ```
 
 ## Usage
@@ -163,6 +208,15 @@ Observations:
    python nnunet/read_results.py
    python nnunet/compare_worst.py
    python nnunet/plot_comparison.py
+   ```
+
+5. Lesion-level evaluation (U-Net environment; needs the nnU-Net validation predictions from step 4, and the paths at the top of `lesion/lesion_eval.py`):
+
+   ```bash
+   python lesion/predict_masks.py      # U-Net masks for the 3 augmented seeds -> results/preds_unet/
+   python lesion/lesion_eval.py        # tables + CSV files in results/
+   python lesion/lesion_eval.py --min-pred-px 20   # ignore specks under 20 px (overwrites the CSVs; rerun without it after)
+   python lesion/show_multi_lesion.py  # check images with several polyps
    ```
 
 ## Citation

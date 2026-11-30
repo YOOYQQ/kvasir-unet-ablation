@@ -3,3 +3,4 @@ runs/
 *.pth
 .venv/
 __pycache__/
+results/preds_unet/
