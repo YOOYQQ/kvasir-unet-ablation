@@ -142,7 +142,7 @@ It removes almost all false positives, but it cannot be used here. With one comp
 ## Next steps
 
 - Reducing false positives without losing multi-polyp images, e.g. a minimum component size or a confidence threshold per component instead of keeping only the largest component.
-- nnU-Net 3D experiments (e.g. MSD Hippocampus) as a step towards small-lesion segmentation in 3D MRI.
+- 3D segmentation, as a step towards small lesions in 3D MRI. Done as a separate project: [hippocampus-2d-vs-3d](https://github.com/YOOYQQ/hippocampus-2d-vs-3d) compares nnU-Net `2d` and `3d_fullres` on MSD Hippocampus with 5-fold cross-validation (mean Dice 0.874 vs 0.888, `3d_fullres` better in all 5 folds).
 
 ## Repository structure
 
