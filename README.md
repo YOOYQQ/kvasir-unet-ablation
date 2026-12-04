@@ -143,6 +143,7 @@ It removes almost all false positives, but it cannot be used here. With one comp
 
 - Reducing false positives without losing multi-polyp images, e.g. a minimum component size or a confidence threshold per component instead of keeping only the largest component.
 - 3D segmentation, as a step towards small lesions in 3D MRI. Done as a separate project: [hippocampus-2d-vs-3d](https://github.com/YOOYQQ/hippocampus-2d-vs-3d) compares nnU-Net `2d` and `3d_fullres` on MSD Hippocampus with 5-fold cross-validation (mean Dice 0.874 vs 0.888, `3d_fullres` better in all 5 folds).
+- Small lesions in 3D. Done as a separate project: [liver-small-tumours-nnunet](https://github.com/YOOYQQ/liver-small-tumours-nnunet) compares nnU-Net `3d_lowres` and `3d_fullres` on MSD Liver tumours (5 folds, 853 tumours) with the same lesion-level evaluation used here, by tumour size: at equal VRAM, full resolution detects 71% vs 43% of tumours under 10 mm while Dice barely changes.
 
 ## Repository structure
 
