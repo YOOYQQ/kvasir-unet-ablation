@@ -617,11 +617,11 @@ if __name__ == "__main__":
         for seed in [42, 43, 44]:
             for use_aug in [False, True]:
                 log = ROOT / "runs" / f"{'aug' if use_aug else 'noaug'}_seed{seed}" / "log.csv"
-            if log.exists():
-             with open(log, encoding="utf-8") as f:
-                 n_lines = sum(1 for _ in f)
-             if n_lines == 51:
-              print(f"skip: {log.parent.name}")
-              continue
-            train(use_aug, seed)
+                if log.exists():
+                    with open(log, encoding="utf-8") as f:
+                        n_lines = sum(1 for _ in f)
+                    if n_lines == 51:
+                        print(f"skip: {log.parent.name}")
+                        continue
+                train(use_aug, seed)
         run_analysis(args.ckpt)

@@ -1,4 +1,6 @@
 # U-Net for Polyp Segmentation on Kvasir-SEG
+**Author:** Yousif Al-Qaysi, Baghdad, Iraq · <Teamng2023@Gmail.com>  
+Research interest: small-lesion detection in 3D medical image segmentation.
 
 A U-Net written from scratch in PyTorch for binary polyp segmentation, with a controlled ablation of data augmentation (3 seeds per setting), an analysis of where the model fails, and a benchmark against nnU-Net on the identical split.
 
